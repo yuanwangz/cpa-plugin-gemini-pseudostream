@@ -116,6 +116,7 @@ func ParsePluginConfig(raw []byte) (Config, error) {
 type AuthCredential struct {
 	Type       string            `json:"type"`
 	Label      string            `json:"label,omitempty"`
+	Priority   *int              `json:"priority,omitempty"`
 	BaseURL    string            `json:"base_url"`
 	APIKey     string            `json:"api_key"`
 	APIVersion string            `json:"api_version,omitempty"`

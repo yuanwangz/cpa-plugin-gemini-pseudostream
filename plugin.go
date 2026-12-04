@@ -16,7 +16,7 @@ import (
 )
 
 // pluginVersion is overridden at release build time: -ldflags "-X main.pluginVersion=<ver>".
-var pluginVersion = "0.1.1"
+var pluginVersion = "0.2.0"
 
 const (
 	pluginName = pseudostream.ProviderID
@@ -103,7 +103,7 @@ func handleMethod(method string, req []byte) []byte {
 	case pluginabi.MethodAuthRefresh:
 		return refreshAuth(req)
 	case pluginabi.MethodAuthLoginStart, pluginabi.MethodAuthLoginPoll:
-		return errorEnvelope(pseudostream.ErrorCodeNotImplemented, "API-key auth files are configured directly in auth-dir", http.StatusNotImplemented)
+		return errorEnvelope(pseudostream.ErrorCodeNotImplemented, "API Key 凭证请直接点击「打开插件页面」新增或管理（支持配置多个上游密钥、优先级、请求头与模型映射）", http.StatusNotImplemented)
 
 	// ModelProvider
 	case pluginabi.MethodModelStatic:

@@ -8,6 +8,7 @@ A standalone CLIProxyAPI (`v8`) provider plugin (`AuthProvider` + `ModelProvider
 - **Pseudo-streaming**: Accepts streaming requests from any CPA client format (OpenAI Chat Completions, OpenAI Responses, Claude Messages, or Gemini), sends a non-streaming `:generateContent` request upstream through CPA's `host.http.do`, and emits standard Gemini stream chunks + `[DONE]` so CPA's translators and pre-first-token SSE keepalive work seamlessly.
 - **Model aliases & thinkingLevel mapping**: Map host-facing model IDs (e.g. `gemini-4-hydrogen-xhigh`) to upstream model names (`gemini-4-neon`) with automatic `thinkingLevel` normalization and `thinkingBudget` stripping.
 - **Custom request headers**: Configure global or per-credential headers (such as custom `User-Agent`).
+- **Built-in credential manager UI**: Manage multiple `gemini-pseudostream` credentials directly from CPA / `oh-my-cpa` (via the plugin menu or Connect Account -> Open Plugin Page): add, edit, clone from template, toggle enable/disable, or delete credentials with hot reload. API keys are always redacted in list responses and preserved automatically when left blank during edits.
 - **Cross-provider failover safety**: Automatically normalizes base URLs (preventing duplicated `/v1beta/v1beta`), strips host-only fields, cleans empty `systemInstruction` parts, and sanitizes cross-provider `thoughtSignature` fields.
 
 ## Auth File Example
