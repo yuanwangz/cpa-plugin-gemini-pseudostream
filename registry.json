@@ -1,0 +1,24 @@
+{
+  "schema_version": 1,
+  "plugins": [
+    {
+      "id": "gemini-pseudostream",
+      "name": "Gemini Pseudo-Stream",
+      "description": "Standalone Gemini provider plugin for upstreams that only support non-streaming :generateContent. Participates in CPA priority/failover scheduling via auth files, supports custom headers, model aliases, thinkingLevel mapping, and converts non-streaming responses into CPA stream frames.",
+      "author": "yuanwangz",
+      "version": "0.1.0",
+      "repository": "https://github.com/yuanwangz/cpa-plugin-gemini-pseudostream",
+      "homepage": "https://github.com/yuanwangz/cpa-plugin-gemini-pseudostream",
+      "tags": [
+        "Provider",
+        "Gemini"
+      ],
+      "locales": {
+        "zh-CN": {
+          "name": "Gemini 伪流式渠道",
+          "description": "面向仅支持非流式 :generateContent 上游的独立 Gemini 渠道插件。通过认证文件参与 CPA 原生优先级与故障转移调度，支持自定义请求头伪装、模型别名与 thinkingLevel 映射，并将上游非流式响应转为标准流式帧输出。"
+        }
+      }
+    }
+  ]
+}
