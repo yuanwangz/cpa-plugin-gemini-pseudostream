@@ -190,3 +190,40 @@ func TestCheckUpstreamResponseAndChunks(t *testing.T) {
 		t.Fatalf("second chunk = %q, want [DONE]", chunks[1])
 	}
 }
+
+func TestCheckUpstreamResponseHTMLBlocked(t *testing.T) {
+	errHTML := CheckUpstreamResponse(200, nil, []byte(`<html><script>alert(1)</script></html>`))
+	if errHTML == nil || errHTML.HTTPStatus != http.StatusBadGateway || !errHTML.Retryable {
+		t.Fatalf("expected non-JSON 200 HTML to return retryable 502, got %+v", errHTML)
+	}
+	if ok := CheckUpstreamResponse(200, nil, []byte(`{"candidates":[]}`)); ok != nil {
+		t.Fatalf("expected valid JSON 200 to pass, got %+v", ok)
+	}
+}
+
+func TestSolveACWChallengeAndCookies(t *testing.T) {
+	sample := []byte(`<html><script>var arg1='EC430048BF3C03566F9BC732C6811D488AB5D9DA';document.cookie="acw_sc__v2="+x;</script></html>`)
+	val, ok := SolveACWChallenge(sample)
+	if !ok {
+		t.Fatalf("expected acw_sc__v2 challenge to be detected")
+	}
+	const want = "6b129189fb11c875c616deeb0c85a44347c1aeb0"
+	if val != want {
+		t.Fatalf("acw_sc__v2 mismatch: got %q want %q", val, want)
+	}
+	if _, ok := SolveACWChallenge([]byte(`{"candidates":[]}`)); ok {
+		t.Fatalf("JSON response must not trigger challenge detection")
+	}
+	hdr := http.Header{}
+	hdr.Add("Set-Cookie", "acw_tc=abc123; path=/; HttpOnly")
+	hdr.Add("Set-Cookie", "cdn_sec_tc=xyz789; path=/")
+	got := ExtractSetCookies(hdr)
+	if got["acw_tc"] != "abc123" || got["cdn_sec_tc"] != "xyz789" {
+		t.Fatalf("unexpected extracted cookies: %+v", got)
+	}
+	got["acw_sc__v2"] = val
+	merged := MergeCookieHeader("foo=bar", got)
+	if !strings.Contains(merged, "foo=bar") || !strings.Contains(merged, "acw_sc__v2="+want) || !strings.Contains(merged, "acw_tc=abc123") {
+		t.Fatalf("unexpected merged cookie header: %q", merged)
+	}
+}

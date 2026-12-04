@@ -16,7 +16,7 @@ import (
 )
 
 // pluginVersion is overridden at release build time: -ldflags "-X main.pluginVersion=<ver>".
-var pluginVersion = "0.1.0"
+var pluginVersion = "0.1.1"
 
 const (
 	pluginName = pseudostream.ProviderID
@@ -26,6 +26,7 @@ const (
 var executorFormats = []string{"gemini"}
 
 var current atomic.Pointer[pseudostream.Config]
+var wafCookies = pseudostream.NewHostCookieJar(25 * time.Minute)
 
 func loadConfig() pseudostream.Config {
 	if c := current.Load(); c != nil {
@@ -221,7 +222,7 @@ func parseAuth(raw []byte) []byte {
 		StorageJSON: req.RawJSON,
 		Metadata:    meta,
 		Attributes: map[string]string{
-			"base_url": cleanBase,
+			"upstream_base_url": cleanBase,
 		},
 	}
 	return okEnvelope(pluginapi.AuthParseResponse{
@@ -338,6 +339,9 @@ func execute(raw []byte, stream bool) []byte {
 	}
 
 	headers := cred.MergedHeaders(cfg)
+	if cached := wafCookies.Get(endpoint); len(cached) > 0 {
+		headers.Set("Cookie", pseudostream.MergeCookieHeader(headers.Get("Cookie"), cached))
+	}
 	httpResp, err := hostHTTPDo(hostHTTPDoRequest{
 		HostCallbackID: req.HostCallbackID,
 		Method:         http.MethodPost,
@@ -345,6 +349,26 @@ func execute(raw []byte, stream bool) []byte {
 		Headers:        headers,
 		Body:           body,
 	})
+	if err == nil {
+		if acwVal, isChallenge := pseudostream.SolveACWChallenge(httpResp.Body); isChallenge {
+			cookies := pseudostream.ExtractSetCookies(httpResp.Headers)
+			cookies["acw_sc__v2"] = acwVal
+			wafCookies.Set(endpoint, cookies)
+			retryHeaders := headers.Clone()
+			retryHeaders.Set("Cookie", pseudostream.MergeCookieHeader(retryHeaders.Get("Cookie"), cookies))
+			logf(cfg, "info", "solved acw_sc__v2 challenge, retrying upstream", map[string]any{
+				"auth":  cred.Label,
+				"model": resolved.UpstreamModel,
+			})
+			httpResp, err = hostHTTPDo(hostHTTPDoRequest{
+				HostCallbackID: req.HostCallbackID,
+				Method:         http.MethodPost,
+				URL:            endpoint,
+				Headers:        retryHeaders,
+				Body:           body,
+			})
+		}
+	}
 	durMs := time.Since(started).Milliseconds()
 	authLabel := cred.Label
 	if authLabel == "" {
